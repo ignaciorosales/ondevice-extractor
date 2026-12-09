@@ -5,8 +5,10 @@
   <ItemGroup>
     <!-- App -->
     <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.110" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- Logging + DI abstractions: let Onnx log and register itself without depending on MAUI -->
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <!-- Runtime: must match the onnxruntime-genai version used to convert the model -->
     <PackageVersion Include="Microsoft.ML.OnnxRuntimeGenAI" Version="0.20.0" />
     <!-- Tests -->
