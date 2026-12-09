@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Extractor.App/Extractor.App.csproj" />
+    <Project Path="src/Extractor.Core/Extractor.Core.csproj" />
+    <Project Path="src/Extractor.Onnx/Extractor.Onnx.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Extractor.Core.Tests/Extractor.Core.Tests.csproj" />
+  </Folder>
+</Solution>
