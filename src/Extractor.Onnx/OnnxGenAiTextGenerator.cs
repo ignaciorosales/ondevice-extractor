@@ -64,7 +64,7 @@ public sealed partial class OnnxGenAiTextGenerator(
                 tokens.Add(generator.GetNextTokens()[0]);
             }
 
-            LogGenerated(_log, tokens.Count, sw.ElapsedMilliseconds, tokens.Count / Math.Max(sw.Elapsed.TotalSeconds, 1e-3));
+            LogGenerated(_log, (int)generator.TokenCount() - tokens.Count, tokens.Count, sw.ElapsedMilliseconds, tokens.Count / Math.Max(sw.Elapsed.TotalSeconds, 1e-3));
             return Result<string>.Ok(tokenizer.Decode(CollectionsMarshal.AsSpan(tokens)));
         }
         catch (OperationCanceledException)
@@ -124,8 +124,8 @@ public sealed partial class OnnxGenAiTextGenerator(
     [LoggerMessage(EventId = 1001, Level = LogLevel.Information, Message = "Model loaded from {ModelPath} in {ElapsedMs} ms")]
     private static partial void LogModelLoaded(ILogger logger, string modelPath, long elapsedMs);
 
-    [LoggerMessage(EventId = 1002, Level = LogLevel.Information, Message = "Generated {Tokens} tokens in {ElapsedMs} ms ({TokensPerSecond:F1} tok/s)")]
-    private static partial void LogGenerated(ILogger logger, int tokens, long elapsedMs, double tokensPerSecond);
+    [LoggerMessage(EventId = 1002, Level = LogLevel.Information, Message = "Prompt {PromptTokens} tokens + generated {Tokens} tokens in {ElapsedMs} ms ({TokensPerSecond:F1} generated tok/s, prompt processing included)")]
+    private static partial void LogGenerated(ILogger logger, int promptTokens, int tokens, long elapsedMs, double tokensPerSecond);
 
     [LoggerMessage(EventId = 1003, Level = LogLevel.Warning, Message = "JSON-schema guidance is unavailable in this ONNX Runtime GenAI build; continuing without constrained output")]
     private static partial void LogGuidanceUnavailable(ILogger logger);
