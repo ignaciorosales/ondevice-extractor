@@ -1,4 +1,4 @@
-﻿# Model weights: never committed (see scripts/get-model)
+# Model weights: never committed (see scripts/get-model)
 models/
 *.onnx
 # Windows git is case-insensitive: *.onnx also matched the src/Extractor.Onnx folder. Re-include folders.

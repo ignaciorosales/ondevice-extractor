@@ -29,6 +29,8 @@ Each row: what we chose, why, and why not the obvious alternatives.
 
 ## 2. Structure
 
+> **As built:** this was the plan at minute 13. During the build each project got folders (Core: `Abstractions/`, `Results/`, `Extraction/`, `Llm/`; App: `Views/`, `ViewModels/`, `Logging/`), Core's contracts were split one type per file, and the eval console came back as `tests/Extractor.Eval`. The final layout and its reasons are in the README, "Project structure". The emulator used is a dedicated AVD (`Extractor_API_36`: 4 GB RAM, 8 GB data, 6 cores).
+
 ```
 ondevice-extractor/
 ├─ src/
