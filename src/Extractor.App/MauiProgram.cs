@@ -24,6 +24,10 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
+        // The page draws its own rounded field around the Entry, so drop Android's underline.
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
+            handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent));
+
         // Logging → logcat (adb logcat -s Extractor). Debug builds include the user's text; Release logs metadata only.
         builder.Logging.ClearProviders();
         builder.Logging.AddProvider(new LogcatLoggerProvider());

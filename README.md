@@ -6,14 +6,15 @@ Type a sentence; a small language model running **on the phone** returns the obj
 .NET MAUI (Android) · ONNX Runtime GenAI 0.20 · Qwen2.5-0.5B-Instruct (int4, ~315 MB, CPU) · no network permission.
 
 <p>
-  <img src="docs/screenshots/result.png" width="230" alt="Result: object car, color brown with a swatch, and the raw model output" />
-  <img src="docs/screenshots/error.png" width="230" alt="Error card: empty sentence" />
-  <img src="docs/screenshots/no-model.png" width="230" alt="Banner when the model is missing; only Rules is offered" />
+  <img src="docs/screenshots/result.png" width="200" alt="Result: object car; the color tile is filled brown; the raw model output below" />
+  <img src="docs/screenshots/empty-field.png" width="200" alt="I want a car: the color tile is a dashed 'not stated' slot" />
+  <img src="docs/screenshots/error.png" width="200" alt="Error card: empty sentence" />
+  <img src="docs/screenshots/no-model.png" width="200" alt="Banner when the model is missing; only Rules is offered" />
 </p>
 
 ## TL;DR for reviewers
 
-- **What:** "I want a blue square" → `square` / `blue`; "I want a car" → `car` / *(empty)*. Inference is on-device; the app has no `INTERNET` permission.
+- **What:** "I want a blue square" → `square` / `blue`; "I want a car" → `car` / *not stated*. Inference is on-device; the app has no `INTERNET` permission.
 - **Run it** (emulator running): install the APK, then fetch the model. [Quick start](#quick-start) has both ways.
 - **Interesting code:** [`LlmExtractor`](src/Extractor.Core/Extraction/LlmExtractor.cs) (the pipeline) · [`GroundingValidator`](src/Extractor.Core/Llm/GroundingValidator.cs) ("empty rather than guess") · [`ITextGenerator`](src/Extractor.Core/Abstractions/ITextGenerator.cs) (the runtime switch point) · [`OnnxGenAiTextGenerator`](src/Extractor.Onnx/OnnxGenAiTextGenerator.cs) (the only ONNX code) · [`MainViewModel`](src/Extractor.App/ViewModels/MainViewModel.cs) (error handling and logging).
 - **Results:** Qwen gets both fields right in 20/25 eval sentences, against 16/25 for a rules baseline. [Evaluation](#evaluation).
@@ -78,7 +79,7 @@ On Android, **JSON-schema guidance is not available**: the Android build of ONNX
 
 - **Empty or too long:** rejected before the model runs ("Check the sentence").
 - **Model output that isn't the expected JSON:** an `Unparseable` error. The UI shows "Couldn't read the model's answer" with the raw output; nothing is guessed.
-- **A field the sentence doesn't state:** `null`, shown as *(empty)*. A value the model invents (not in the sentence) is cleared by the grounding check.
+- **A field the sentence doesn't state:** `null`, shown as a dashed *not stated* tile. A value the model invents (not in the sentence) is cleared by the grounding check.
 - **No model on the device / runtime failure:** a clear message and the rules engine keeps working.
 
 ### The example chips, on the emulator
@@ -89,15 +90,15 @@ The app's chips are the brief's three examples plus the hard cases (swipe the ro
 |---|---|---|---|
 | I want a blue square | square / blue | square / blue | brief example |
 | I want a brown car | car / brown | car / brown | brief example |
-| I want a car | car / *(empty)* | car / *(empty)* | brief example: no color → empty, not guessed |
+| I want a car | car / *not stated* | car / *not stated* | brief example: no color → empty, not guessed |
 | Give me a light blue bike | bike / light blue | bike / light blue | two-word color |
 | I'd like a dark-green mug, please. | mug / green ✗ | mug / dark green | shade: Qwen drops "dark" |
-| I want a crimson scarf | scarf / crimson | crimson ✗ / *(empty)* | color not in the rules' word list |
+| I want a crimson scarf | scarf / crimson | crimson ✗ / *not stated* | color not in the rules' word list |
 | I want a blue pen and a red pencil | blue pen ✗ / blue | pen / blue | two objects → the first |
-| I want a car, but not a red one | car / *(empty)* | car / red ✗ | negation |
-| Quiero un coche azul | coche / azul | *(empty)* / *(empty)* | another language |
-| Something red | red ✗ / *(empty)* | *(empty)* / red | no object |
-| Hello, how are you? | *(empty)* / *(empty)* | *(empty)* / *(empty)* | nothing to extract → both empty |
+| I want a car, but not a red one | car / *not stated* | car / red ✗ | negation |
+| Quiero un coche azul | coche / azul | *not stated* / *not stated* | another language |
+| Something red | red ✗ / *not stated* | *not stated* / red | no object |
+| Hello, how are you? | *not stated* / *not stated* | *not stated* / *not stated* | nothing to extract → both empty |
 
 These match the eval below: Qwen wins on meaning (unlisted colors, negation, other languages), the rules engine on literal word lists.
 
@@ -280,6 +281,7 @@ Wall clock from the [`start`](https://github.com/ignaciorosales/ondevice-extract
 | 0:18–1:02 | **Core lane:** CI, Core test-first, eval cases, the eval console (which found the array bug), docs |
 | 0:56–1:21 | PR reviews and merges; found and fixed the CI APK's desktop binaries |
 | 1:21–1:36 | Closing: no-network manifest, README, AI_LOG (folding in the core lane's fresh-clone findings) |
-| 1:36–2:15 | Demo pass: scenario chips checked on both engines, brown swatch, busy indicator and overlapping-run fixes, new screenshots, merge with #5; tag `v1.0` |
+| 1:36–2:15 | Demo pass: scenario chips checked on both engines, brown swatch, busy indicator and overlapping-run fixes, new screenshots, merge with #5 |
+| 2:15–2:30 | UI redesign: dark theme, the color tile filled with the extracted color, dashed "not stated" slots; tag `v1.0` |
 
-**Total: ~2 h 15 min** to the final docs commit (the `v1.0` tag follows its merge), well under the 3-hour limit.
+**Total: ~2 h 30 min** to the final docs commit (the `v1.0` tag follows its merge), well under the 3-hour limit.
