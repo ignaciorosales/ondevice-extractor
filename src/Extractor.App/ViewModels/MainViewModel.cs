@@ -41,6 +41,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial string? ObjectText { get; set; }
     [ObservableProperty] public partial string? ColorText { get; set; }
     [ObservableProperty] public partial Color? Swatch { get; set; }
+    [ObservableProperty] public partial Color? SwatchInk { get; set; }
     [ObservableProperty] public partial string? Details { get; set; }
     [ObservableProperty] public partial string? RawOutput { get; set; }
     [ObservableProperty] public partial bool ShowRaw { get; set; }
@@ -102,9 +103,11 @@ public partial class MainViewModel : ObservableObject
         LogExtracted(_log, x.Engine, x.Object is not null, x.Color is not null, (long)x.Elapsed.TotalMilliseconds);
         LogExtractedDetail(_log, Sentence, x.Object, x.Color, x.RawOutput);
 
-        ObjectText = x.Object ?? "(empty)";
-        ColorText = x.Color ?? "(empty)";
+        ObjectText = x.Object ?? NotStated;
+        ColorText = x.Color ?? NotStated;
         Swatch = ToSwatch(x.Color);
+        // Text on the color tile: dark on light colors (yellow, white), white otherwise.
+        SwatchInk = Swatch is { } s && 0.2126 * s.Red + 0.7152 * s.Green + 0.0722 * s.Blue > 0.6 ? Color.FromArgb("#111114") : Color.FromArgb("#F4F4F7");
         Details = $"{x.Engine} · {FormatElapsed(x.Elapsed)} · on-device";
         RawOutput = x.RawOutput;
         HasResult = true;
@@ -127,6 +130,9 @@ public partial class MainViewModel : ObservableObject
     }
 
     private void ShowError(string title, string message) => (ErrorTitle, ErrorMessage, HasError) = (title, message, true);
+
+    // The brief: an empty field means "not stated". The page styles this value as an empty slot.
+    private const string NotStated = "not stated";
 
     // CSS names cover most colors ("light blue" -> lightblue, "dark-green" -> darkgreen). CSS "brown" is #A52A2A,
     // which reads as red, so it gets a brown people recognise. No swatch for names CSS doesn't know ("azul").

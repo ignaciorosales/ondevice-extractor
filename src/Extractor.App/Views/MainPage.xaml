@@ -5,46 +5,118 @@
              x:Class="Extractor.App.Views.MainPage"
              x:DataType="vm:MainViewModel"
              Shell.NavBarIsVisible="False"
-             BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource OffBlack}}">
+             BackgroundColor="{StaticResource Bg}">
 
+    <!-- One dark theme on purpose: the extracted color is the hero, and it reads best on a dark, neutral stage. -->
     <ContentPage.Resources>
+        <Color x:Key="Bg">#0B0B10</Color>
+        <Color x:Key="Surface">#15151D</Color>
+        <Color x:Key="Raised">#252532</Color>
+        <Color x:Key="Line">#2A2A38</Color>
+        <Color x:Key="Ink">#F4F4F7</Color>
+        <Color x:Key="Muted">#A1A1B5</Color>
+        <Color x:Key="Faint">#6B6B80</Color>
+        <Color x:Key="Violet">#7C5CFF</Color>
+        <Color x:Key="Mint">#3DDC97</Color>
+
+        <LinearGradientBrush x:Key="Spectrum" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FF5E5E" Offset="0" />
+            <GradientStop Color="#FFB443" Offset="0.25" />
+            <GradientStop Color="#3DDC97" Offset="0.5" />
+            <GradientStop Color="#3EC6FF" Offset="0.75" />
+            <GradientStop Color="#7C5CFF" Offset="1" />
+        </LinearGradientBrush>
+
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
-            <Setter Property="StrokeThickness" Value="0" />
-            <Setter Property="Padding" Value="20" />
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray950}}" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 24" />
+            <Setter Property="Stroke" Value="{StaticResource Line}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+            <Setter Property="Padding" Value="18" />
         </Style>
         <Style x:Key="Caption" TargetType="Label">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontAttributes" Value="Bold" />
-            <Setter Property="CharacterSpacing" Value="1" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
-        </Style>
-        <Style x:Key="Value" TargetType="Label">
-            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontSize" Value="11" />
             <Setter Property="FontFamily" Value="OpenSansSemibold" />
-            <Setter Property="VerticalOptions" Value="Center" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}" />
+            <Setter Property="CharacterSpacing" Value="2" />
+            <Setter Property="TextColor" Value="{StaticResource Faint}" />
+        </Style>
+        <!-- Explicit button styles replace the template's gray "Disabled" look with a fade. -->
+        <Style x:Key="Chip" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="BorderColor" Value="{StaticResource Line}" />
+            <Setter Property="BorderWidth" Value="1" />
+            <Setter Property="TextColor" Value="#D6D6E0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="HeightRequest" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="VisualStateManager.VisualStateGroups">
+                <VisualStateGroupList>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="Disabled">
+                            <VisualState.Setters>
+                                <Setter Property="Opacity" Value="0.4" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateGroupList>
+            </Setter>
+        </Style>
+        <Style x:Key="Segment" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{StaticResource Muted}" />
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="HeightRequest" Value="38" />
+            <Setter Property="Padding" Value="16,0" />
+        </Style>
+        <Style x:Key="TileValue" TargetType="Label">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="MaxLines" Value="2" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+            <Setter Property="VerticalOptions" Value="End" />
         </Style>
     </ContentPage.Resources>
 
-    <ScrollView>
-        <VerticalStackLayout Padding="20,32,20,24" Spacing="16">
+    <ScrollView x:Name="Scroller">
+        <VerticalStackLayout Padding="20,28,20,28" Spacing="18">
 
             <!-- Header -->
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Object &amp; Color Extractor" FontSize="28" FontFamily="OpenSansSemibold"
-                       TextColor="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}"
-                       SemanticProperties.HeadingLevel="Level1" />
-                <Label Text="A small language model runs on this device. No network calls."
-                       TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
+            <VerticalStackLayout Spacing="12">
+                <Border BackgroundColor="#0F2A20" Stroke="#1F4D3A" StrokeShape="RoundRectangle 12" Padding="10,4" HorizontalOptions="Start">
+                    <HorizontalStackLayout Spacing="6">
+                        <Ellipse Fill="{StaticResource Mint}" WidthRequest="7" HeightRequest="7" VerticalOptions="Center" />
+                        <Label Text="ON-DEVICE · OFFLINE" FontSize="11" FontFamily="OpenSansSemibold" CharacterSpacing="1.5"
+                               TextColor="{StaticResource Mint}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </Border>
+                <Label FontSize="38" FontFamily="OpenSansSemibold" SemanticProperties.HeadingLevel="Level1"
+                       SemanticProperties.Description="Object and Color">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Object &amp; " TextColor="{StaticResource Ink}" />
+                            <Span Text="C" TextColor="#FF5E5E" />
+                            <Span Text="o" TextColor="#FFB443" />
+                            <Span Text="l" TextColor="#3DDC97" />
+                            <Span Text="o" TextColor="#3EC6FF" />
+                            <Span Text="r" TextColor="#7C5CFF" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+                <BoxView HeightRequest="4" WidthRequest="96" CornerRadius="2" HorizontalOptions="Start" Background="{StaticResource Spectrum}" />
+                <Label Text="Type a sentence. A 0.5B language model on this phone finds the object and its color. Nothing leaves the device."
+                       FontSize="15" TextColor="{StaticResource Muted}" />
             </VerticalStackLayout>
 
             <!-- No model on the device -->
-            <Border IsVisible="{Binding ModelMissing}" StrokeShape="RoundRectangle 12" Stroke="#E0B300" BackgroundColor="#FFF4CE" Padding="14">
+            <Border IsVisible="{Binding ModelMissing}" StrokeShape="RoundRectangle 18" Stroke="#5C4A1A" BackgroundColor="#221B0C" Padding="16">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="Model not found" FontAttributes="Bold" TextColor="#5C4400" />
-                    <Label TextColor="#5C4400"
+                    <Label Text="Model not found" FontFamily="OpenSansSemibold" TextColor="#FFC857" />
+                    <Label TextColor="#E6D6AE" FontSize="14"
                            Text="Only Rules is available. Run scripts/get-model.ps1 (or .sh) with the emulator running, then restart the app." />
                 </VerticalStackLayout>
             </Border>
@@ -53,38 +125,46 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="14">
                     <Label Text="ENGINE" Style="{StaticResource Caption}" />
-                    <HorizontalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Engines}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="vm:EngineOption">
-                                <Button Text="{Binding Name}" CornerRadius="18" Padding="16,0" HeightRequest="36" FontSize="14"
-                                        BackgroundColor="Transparent" BorderWidth="1" BorderColor="{StaticResource Primary}"
-                                        TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}"
-                                        Command="{Binding SelectEngineCommand, Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, x:DataType=vm:MainViewModel}"
-                                        CommandParameter="{Binding .}">
-                                    <Button.Triggers>
-                                        <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                                            <Setter Property="TextColor" Value="{StaticResource White}" />
-                                        </DataTrigger>
-                                    </Button.Triggers>
-                                </Button>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </HorizontalStackLayout>
+                    <Border BackgroundColor="{StaticResource Bg}" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="4" HorizontalOptions="Start">
+                        <HorizontalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Engines}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:EngineOption">
+                                    <Button Text="{Binding Name}" Style="{StaticResource Segment}"
+                                            Command="{Binding SelectEngineCommand, Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, x:DataType=vm:MainViewModel}"
+                                            CommandParameter="{Binding .}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource Raised}" />
+                                                <Setter Property="TextColor" Value="{StaticResource Ink}" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </Border>
 
                     <Label Text="SENTENCE" Style="{StaticResource Caption}" />
-                    <Entry Text="{Binding Sentence}" Placeholder="Type a sentence, e.g. I want a blue square"
-                           MaxLength="200" ClearButtonVisibility="WhileEditing" ReturnType="Go"
-                           ReturnCommand="{Binding ExtractCommand}" AutomationId="SentenceEntry" />
+                    <Border BackgroundColor="{StaticResource Bg}" Stroke="{StaticResource Line}" StrokeShape="RoundRectangle 16" Padding="12,2">
+                        <Entry Text="{Binding Sentence}" Placeholder="e.g. I want a blue square"
+                               FontSize="18" TextColor="{StaticResource Ink}" PlaceholderColor="{StaticResource Faint}" BackgroundColor="Transparent"
+                               MaxLength="200" ClearButtonVisibility="WhileEditing" ReturnType="Go"
+                               ReturnCommand="{Binding ExtractCommand}" AutomationId="SentenceEntry" />
+                    </Border>
 
-                    <Label Text="TRY  (swipe for harder cases)" Style="{StaticResource Caption}" />
-                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                    <Label Style="{StaticResource Caption}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="TRY ONE" />
+                                <Span Text="   swipe for the hard cases →" CharacterSpacing="0.5" FontFamily="OpenSansRegular" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,-4,0,0">
                         <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Examples}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
-                                    <Button Text="{Binding .}" Margin="0,0,8,8" CornerRadius="14" Padding="12,0" HeightRequest="32" FontSize="13"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}"
-                                            TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource Gray100}}"
+                                    <Button Text="{Binding .}" Style="{StaticResource Chip}"
                                             Command="{Binding UseExampleCommand, Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, x:DataType=vm:MainViewModel}"
                                             CommandParameter="{Binding .}" />
                                 </DataTemplate>
@@ -92,67 +172,115 @@
                         </HorizontalStackLayout>
                     </ScrollView>
 
-                    <Button Text="Extract" Command="{Binding ExtractCommand}" HeightRequest="48" CornerRadius="24"
-                            FontFamily="OpenSansSemibold" AutomationId="ExtractButton" />
-
-                    <HorizontalStackLayout IsVisible="{Binding IsBusy}" Spacing="10" HorizontalOptions="Center">
-                        <ActivityIndicator IsRunning="{Binding IsBusy}" HeightRequest="20" WidthRequest="20" />
-                        <Label Text="Running on device…" VerticalOptions="Center"
-                               TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
-                    </HorizontalStackLayout>
+                    <Grid Margin="0,6,0,0">
+                        <Button Text="Extract" Command="{Binding ExtractCommand}" AutomationId="ExtractButton"
+                                HeightRequest="56" CornerRadius="18" FontFamily="OpenSansSemibold" FontSize="16" TextColor="White">
+                            <Button.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#7C5CFF" Offset="0" />
+                                    <GradientStop Color="#C04CFD" Offset="0.6" />
+                                    <GradientStop Color="#FF5E9C" Offset="1" />
+                                </LinearGradientBrush>
+                            </Button.Background>
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                                    <Setter Property="Text" Value="Running on device…" />
+                                    <Setter Property="Opacity" Value="0.75" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" Color="White"
+                                           WidthRequest="20" HeightRequest="20" HorizontalOptions="Start" Margin="22,0,0,0" InputTransparent="True" />
+                    </Grid>
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Result: the brief's "object: square, color: blue" -->
-            <Border Style="{StaticResource Card}" IsVisible="{Binding HasResult}">
-                <VerticalStackLayout Spacing="14">
-                    <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto" RowSpacing="12">
-                        <Label Text="OBJECT" Style="{StaticResource Caption}" VerticalOptions="Center" />
-                        <Label Grid.Column="1" Text="{Binding ObjectText}" Style="{StaticResource Value}" AutomationId="ObjectValue" />
-
-                        <Label Grid.Row="1" Text="COLOR" Style="{StaticResource Caption}" VerticalOptions="Center" />
-                        <HorizontalStackLayout Grid.Row="1" Grid.Column="1" Spacing="10">
-                            <Border WidthRequest="22" HeightRequest="22" StrokeShape="RoundRectangle 6" VerticalOptions="Center"
-                                    Stroke="{StaticResource Gray300}" BackgroundColor="{Binding Swatch}">
-                                <Border.Triggers>
-                                    <DataTrigger TargetType="Border" Binding="{Binding Swatch}" Value="{x:Null}">
-                                        <Setter Property="IsVisible" Value="False" />
+            <!-- Result: the brief's "object: square, color: blue", as two tiles. A field the sentence doesn't state is a dashed, empty slot. -->
+            <VerticalStackLayout x:Name="ResultPanel" IsVisible="{Binding HasResult}" Spacing="12">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" HeightRequest="140">
+                    <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 22">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding ObjectText}" Value="not stated">
+                                <Setter Property="StrokeDashArray" Value="5,4" />
+                                <Setter Property="BackgroundColor" Value="Transparent" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Grid RowDefinitions="Auto,*">
+                            <Label Text="OBJECT" Style="{StaticResource Caption}" />
+                            <Label Grid.Row="1" Text="{Binding ObjectText}" Style="{StaticResource TileValue}" TextColor="{StaticResource Ink}" AutomationId="ObjectValue">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding ObjectText}" Value="not stated">
+                                        <Setter Property="TextColor" Value="{StaticResource Faint}" />
+                                        <Setter Property="FontSize" Value="18" />
                                     </DataTrigger>
-                                </Border.Triggers>
-                            </Border>
-                            <Label Text="{Binding ColorText}" Style="{StaticResource Value}" AutomationId="ColorValue" />
-                        </HorizontalStackLayout>
-                    </Grid>
+                                </Label.Triggers>
+                            </Label>
+                        </Grid>
+                    </Border>
 
-                    <Label Text="{Binding Details}" FontSize="13"
-                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                    <Border Grid.Column="1" StrokeShape="RoundRectangle 22" StrokeThickness="0" Padding="18" BackgroundColor="{Binding Swatch}">
+                        <Border.Triggers>
+                            <!-- A color CSS doesn't know ("azul"): a plain tile. -->
+                            <DataTrigger TargetType="Border" Binding="{Binding Swatch}" Value="{x:Null}">
+                                <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+                                <Setter Property="Stroke" Value="{StaticResource Line}" />
+                                <Setter Property="StrokeThickness" Value="1" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Border" Binding="{Binding ColorText}" Value="not stated">
+                                <Setter Property="BackgroundColor" Value="Transparent" />
+                                <Setter Property="Stroke" Value="{StaticResource Line}" />
+                                <Setter Property="StrokeThickness" Value="1" />
+                                <Setter Property="StrokeDashArray" Value="5,4" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Grid RowDefinitions="Auto,*">
+                            <Label Text="COLOR" Style="{StaticResource Caption}" TextColor="{Binding SwatchInk}" Opacity="0.75">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding Swatch}" Value="{x:Null}">
+                                        <Setter Property="TextColor" Value="{StaticResource Faint}" />
+                                        <Setter Property="Opacity" Value="1" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="1" Text="{Binding ColorText}" Style="{StaticResource TileValue}" TextColor="{Binding SwatchInk}" AutomationId="ColorValue">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding ColorText}" Value="not stated">
+                                        <Setter Property="TextColor" Value="{StaticResource Faint}" />
+                                        <Setter Property="FontSize" Value="18" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </Grid>
+                    </Border>
+                </Grid>
 
-                    <!-- How the answer became two fields -->
-                    <VerticalStackLayout Spacing="6">
-                        <VerticalStackLayout.Triggers>
-                            <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding RawOutput}" Value="{x:Null}">
+                <!-- How the answer became two fields: the model's raw JSON, before parsing and grounding. -->
+                <Grid ColumnDefinitions="*,Auto" Padding="4,0">
+                    <Label Text="{Binding Details}" FontSize="13" TextColor="{StaticResource Muted}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{}{ } raw output" FontSize="13" FontFamily="OpenSansSemibold" TextColor="#A894FF" VerticalOptions="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding RawOutput}" Value="{x:Null}">
                                 <Setter Property="IsVisible" Value="False" />
                             </DataTrigger>
-                        </VerticalStackLayout.Triggers>
-                        <Label Text="Show raw model output" FontSize="13" TextColor="{StaticResource Primary}" TextDecorations="Underline">
-                            <Label.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding ToggleRawCommand}" />
-                            </Label.GestureRecognizers>
-                        </Label>
-                        <Border IsVisible="{Binding ShowRaw}" StrokeShape="RoundRectangle 8" StrokeThickness="0" Padding="10"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
-                            <Label Text="{Binding RawOutput}" FontFamily="monospace" FontSize="13"
-                                   TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource Gray100}}" />
-                        </Border>
+                        </Label.Triggers>
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleRawCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Grid>
+                <Border IsVisible="{Binding ShowRaw}" BackgroundColor="#07070A" Stroke="{StaticResource Line}" StrokeShape="RoundRectangle 16" Padding="16,14">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="RAW MODEL OUTPUT  →  PARSED  →  GROUNDED" Style="{StaticResource Caption}" CharacterSpacing="1" FontSize="10" />
+                        <Label Text="{Binding RawOutput}" FontFamily="monospace" FontSize="13" TextColor="{StaticResource Mint}" />
                     </VerticalStackLayout>
-                </VerticalStackLayout>
-            </Border>
+                </Border>
+            </VerticalStackLayout>
 
             <!-- Error: expected failures (empty input, unparseable output, no model) and unexpected ones -->
-            <Border IsVisible="{Binding HasError}" StrokeShape="RoundRectangle 12" Stroke="#F2B8B5" BackgroundColor="#FDECEA" Padding="14">
+            <Border IsVisible="{Binding HasError}" StrokeShape="RoundRectangle 18" Stroke="#5C2028" BackgroundColor="#22100F" Padding="16">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="{Binding ErrorTitle}" FontAttributes="Bold" TextColor="#8C1D18" AutomationId="ErrorTitle" />
-                    <Label Text="{Binding ErrorMessage}" TextColor="#8C1D18" AutomationId="ErrorMessage" />
+                    <Label Text="{Binding ErrorTitle}" FontFamily="OpenSansSemibold" TextColor="#FF8A8A" AutomationId="ErrorTitle" />
+                    <Label Text="{Binding ErrorMessage}" FontSize="14" TextColor="#F2C4C4" AutomationId="ErrorMessage" />
                 </VerticalStackLayout>
             </Border>
 
