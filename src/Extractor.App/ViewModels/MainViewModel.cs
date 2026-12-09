@@ -1,0 +1,135 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Extractor.Core;
+using Microsoft.Extensions.Logging;
+
+namespace Extractor.App.ViewModels;
+
+public partial class MainViewModel : ObservableObject
+{
+    private readonly ILogger<MainViewModel> _log;
+
+    public MainViewModel(IEnumerable<IExtractor> extractors, ILogger<MainViewModel> log)
+    {
+        _log = log;
+        Engines = [.. extractors.Select(e => new EngineOption(e))];
+        Engines[0].IsSelected = true;
+        ModelMissing = !Engines.Any(e => e.Extractor is LlmExtractor);
+    }
+
+    /// <summary>The brief's examples, one tap each.</summary>
+    public IReadOnlyList<string> Examples { get; } = ["I want a blue square", "I want a brown car", "I want a car"];
+
+    public IReadOnlyList<EngineOption> Engines { get; }
+    public bool ModelMissing { get; }
+    private IExtractor Engine => Engines.First(e => e.IsSelected).Extractor;
+
+    [ObservableProperty] public partial string Sentence { get; set; } = "";
+
+    // Result card
+    [ObservableProperty] public partial bool HasResult { get; set; }
+    [ObservableProperty] public partial string? ObjectText { get; set; }
+    [ObservableProperty] public partial string? ColorText { get; set; }
+    [ObservableProperty] public partial Color? Swatch { get; set; }
+    [ObservableProperty] public partial string? Details { get; set; }
+    [ObservableProperty] public partial string? RawOutput { get; set; }
+    [ObservableProperty] public partial bool ShowRaw { get; set; }
+
+    // Error card
+    [ObservableProperty] public partial bool HasError { get; set; }
+    [ObservableProperty] public partial string? ErrorTitle { get; set; }
+    [ObservableProperty] public partial string? ErrorMessage { get; set; }
+
+    [RelayCommand]
+    private void SelectEngine(EngineOption option)
+    {
+        foreach (var e in Engines) e.IsSelected = e == option;
+        HasResult = HasError = false;
+    }
+
+    [RelayCommand]
+    private Task UseExample(string example)
+    {
+        Sentence = example;
+        return ExtractCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private void ToggleRaw() => ShowRaw = !ShowRaw;
+
+    // AsyncRelayCommand disables the button while running; the generator runs inference off the UI thread.
+    [RelayCommand]
+    private async Task ExtractAsync(CancellationToken ct)
+    {
+        HasResult = HasError = ShowRaw = false;
+        var engine = Engine;
+        try
+        {
+            var result = await engine.ExtractAsync(Sentence, ct);
+            if (result.IsSuccess) ShowResult(result.Value!);
+            else ShowFailure(engine, result.Error!);
+        }
+        catch (OperationCanceledException)
+        {
+            LogCancelled(_log, engine.Name);
+        }
+        catch (Exception ex)
+        {
+            // Last resort: expected failures arrive as Result values, so getting here means a bug. Log it, don't crash.
+            LogUnexpected(_log, ex, engine.Name);
+            ShowError("Something went wrong", "Please try again. The details were logged.");
+        }
+    }
+
+    private void ShowResult(Extraction x)
+    {
+        LogExtracted(_log, x.Engine, x.Object is not null, x.Color is not null, (long)x.Elapsed.TotalMilliseconds);
+        LogExtractedDetail(_log, Sentence, x.Object, x.Color, x.RawOutput);
+
+        ObjectText = x.Object ?? "(empty)";
+        ColorText = x.Color ?? "(empty)";
+        Swatch = x.Color is not null && Color.TryParse(x.Color.Replace(" ", ""), out var c) ? c : null;
+        Details = $"{x.Engine} · {FormatElapsed(x.Elapsed)} · on-device";
+        RawOutput = x.RawOutput;
+        HasResult = true;
+    }
+
+    private void ShowFailure(IExtractor engine, Error error)
+    {
+        if (error.Exception is not null) LogFailedWithException(_log, error.Exception, engine.Name, error.Code);
+        else LogFailed(_log, engine.Name, error.Code);
+
+        var title = error.Code switch
+        {
+            ErrorCodes.EmptyInput or ErrorCodes.InputTooLong => "Check the sentence",
+            ErrorCodes.Unparseable => "Couldn't read the model's answer",
+            ErrorCodes.ModelMissing => "Model not available",
+            ErrorCodes.Inference => "The model failed to run",
+            _ => "Something went wrong",
+        };
+        ShowError(title, error.Message);
+    }
+
+    private void ShowError(string title, string message) => (ErrorTitle, ErrorMessage, HasError) = (title, message, true);
+
+    private static string FormatElapsed(TimeSpan t) => t.TotalSeconds >= 1 ? $"{t.TotalSeconds:F1} s" : $"{t.TotalMilliseconds:F0} ms";
+
+    // Information logs carry metadata only; the user's text and the raw output are Debug (personal data stays out of release logs).
+    [LoggerMessage(EventId = 2001, Level = LogLevel.Information, Message = "Extracted with {Engine}: object={HasObject} color={HasColor} in {ElapsedMs} ms")]
+    private static partial void LogExtracted(ILogger logger, string engine, bool hasObject, bool hasColor, long elapsedMs);
+
+    [LoggerMessage(EventId = 2002, Level = LogLevel.Debug, Message = "\"{Sentence}\" -> object={Object} color={Color}; raw output: {RawOutput}")]
+    private static partial void LogExtractedDetail(ILogger logger, string sentence, string? @object, string? color, string? rawOutput);
+
+    [LoggerMessage(EventId = 2003, Level = LogLevel.Warning, Message = "{Engine} failed: {Code}")]
+    private static partial void LogFailed(ILogger logger, string engine, string code);
+
+    [LoggerMessage(EventId = 2004, Level = LogLevel.Error, Message = "{Engine} failed: {Code}")]
+    private static partial void LogFailedWithException(ILogger logger, Exception exception, string engine, string code);
+
+    [LoggerMessage(EventId = 2005, Level = LogLevel.Information, Message = "{Engine} extraction cancelled")]
+    private static partial void LogCancelled(ILogger logger, string engine);
+
+    [LoggerMessage(EventId = 2006, Level = LogLevel.Error, Message = "Unexpected error in {Engine} extraction")]
+    private static partial void LogUnexpected(ILogger logger, Exception exception, string engine);
+}

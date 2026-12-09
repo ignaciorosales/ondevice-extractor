@@ -1,16 +1,6 @@
 namespace Extractor.Core;
 
-public sealed record Error(string Code, string Message, Exception? Exception = null);
-
-public static class ErrorCodes
-{
-    public const string EmptyInput = nameof(EmptyInput);
-    public const string InputTooLong = nameof(InputTooLong);
-    public const string ModelMissing = nameof(ModelMissing);
-    public const string Inference = nameof(Inference);
-    public const string Unparseable = nameof(Unparseable);
-}
-
+/// <summary>Success with a value, or an <see cref="Core.Error"/>. Expected failures travel as values, not exceptions.</summary>
 public readonly record struct Result<T>
 {
     private Result(T? value, Error? error) => (Value, Error) = (value, error);
