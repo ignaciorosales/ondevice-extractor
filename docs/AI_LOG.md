@@ -11,6 +11,12 @@ Format: asked → AI suggested → kept / changed because.
 - **CI:** asked for the workflow in PLAN §1 → test and android jobs passed on the first run, and the APK was uploaded (~28 MB) → kept.
 - **Eval console:** asked for an LLM accuracy run over `cases.jsonl` → a ~50-line console comparing Rules with Qwen, schema off and on → kept. Its first run caught a real bug: with schema off (as on Android), the model returned arrays for "a blue pen and a red pencil", and the parser rejected them as Unparseable. PLAN §4 already said "several objects → the first", so this became a test-first parser fix.
 
+- **Reading the real API:** asked how to call ONNX Runtime GenAI from C# → instead of relying on docs, it reflected over the 0.20.0 NuGet (`SetGuidance`, `ApplyChatTemplate`, `Generator` signatures) → kept; the generator compiled against the real API on the first try.
+- **Desktop before device:** it ran the same C# generator on Windows first (~250 ms per sentence) before the slow emulator loop → kept; the emulator spike only had to test Android-specific behaviour.
+- **Reviewer path:** asked whether reviewers would hit my setup problems → it hosted the converted model on Hugging Face and wrote `get-model` (HTTPS + SHA256, no Python or login), then tested it as a reviewer: empty folder, fresh install → kept.
+- **Testing the shipped artifact:** it installed the APK that CI publishes, not just the local build, and found it couldn't run the model (see below).
+- **Two lanes:** a device lane and a core lane in separate worktrees, merged through PRs → kept, at two because my review was the bottleneck (at work, 4–6). The lanes reviewed each other: the core lane found that `Lazy` cached a failed model load in the device lane's generator; fixed so the next call retries.
+
 ## Where I overrode or corrected it
 
 - **pip command:** the plan's install command missed `onnx-ir` → I added it after the converter failed.
@@ -19,4 +25,12 @@ Format: asked → AI suggested → kept / changed because.
 - **CI trigger:** the first workflow ran only on `main` and on PRs, so pushes to the lane branch weren't validated → I added `lane/**`.
 - **Actions versions:** it wrote `actions/*@v4`; GitHub warned that these target the deprecated Node 20 → I bumped them to the current majors.
 - **`.gitignore`:** the scaffold's `*.onnx` pattern also matches the `src/Extractor.Onnx/` folder on case-insensitive Windows git, so the project was silently never committed. The build didn't fail because a missing ProjectReference is only a warning. Fixed on `main`; the CI weights check now uses `git ls-files` pathspecs (`*.onnx`, no trailing `*`), which can't match source folders.
+- **Emulator storage:** the existing emulator had 296 MB free and growing its partition meant wiping my other apps → I had it create a dedicated AVD (4 GB RAM, 8 GB data) instead.
+- **Guidance fallback:** its first fallback caught the "guidance unavailable" exception around `SetGuidance`; the emulator run showed `Generator` throws it → moved the catch, then verified the fallback on the device.
+- **Push order:** pushing the model before installing the app left the folder owned by adb, so the app couldn't read it → `get-model` now opens the app first, so the app owns its folder.
+- **AVX2 on the emulator:** it tried `-qemu -cpu host` to expose AVX2 → the emulator didn't boot; reverted and documented ~6 s per sentence instead of spending more time.
+- **Misleading metric:** the log's "tok/s" included prompt processing (133 tokens) → relabelled with the prompt and generated token counts.
+- **Folders without breaking a parallel lane:** I asked for a clearer structure → Core moved into folders, but namespaces stayed `Extractor.Core` so the core lane's in-flight eval branch kept compiling.
+- **CI APK with desktop binaries:** the APK from CI failed with `libpthread.so.0 not found`. On a Linux build host, NuGet's RID fallback (android → linux-bionic → linux) packaged the desktop Linux ONNX Runtime libraries over the Android ones; Windows builds were fine. → The App excludes those native assets, and CI now fails if any `.so` in the APK needs glibc.
+- **"No network calls":** the UI claimed it, but the ONNX Runtime `.aar` files request `INTERNET` for a telemetry client → the manifest removes the permission, so Android enforces the claim. Verified the model still runs without it.
 - **Eval labels:** the run scored "tomatoes" → `tomato` and "blue pen" → `blue pen` as misses. Editing the labels after seeing the scores would inflate them, so I left the labels alone and listed these misses in the README.
