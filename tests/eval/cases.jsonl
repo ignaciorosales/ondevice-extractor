@@ -1,0 +1,25 @@
+{"sentence": "I want a blue square", "object": "square", "color": "blue", "rules": true}
+{"sentence": "I want a car", "object": "car", "color": null, "rules": true}
+{"sentence": "Give me a light blue bike", "object": "bike", "color": "light blue", "rules": true}
+{"sentence": "Can I get a red apple?", "object": "apple", "color": "red", "rules": true}
+{"sentence": "I'd like a dark-green mug, please.", "object": "mug", "color": "dark green", "rules": true}
+{"sentence": "Show me the yellow taxi", "object": "taxi", "color": "yellow", "rules": true}
+{"sentence": "I need an orange", "object": "orange", "color": null, "rules": false}
+{"sentence": "Buy me some white shoes", "object": "shoes", "color": "white", "rules": true}
+{"sentence": "My grey cat is sleeping", "object": "cat", "color": "grey", "rules": true}
+{"sentence": "A purple umbrella would be nice", "object": "umbrella", "color": "purple", "rules": true}
+{"sentence": "Something red", "object": null, "color": "red", "rules": true}
+{"sentence": "Hello, how are you?", "object": null, "color": null, "rules": true}
+{"sentence": "I want a pink and black backpack", "object": "backpack", "color": "pink", "rules": false}
+{"sentence": "Get me a laptop", "object": "laptop", "color": null, "rules": true}
+{"sentence": "The sky is blue", "object": "sky", "color": "blue", "rules": true}
+{"sentence": "I want a blue pen and a red pencil", "object": "pen", "color": "blue", "rules": true}
+{"sentence": "Paint the fence brown", "object": "fence", "color": "brown", "rules": true}
+{"sentence": "I want a crimson scarf", "object": "scarf", "color": "crimson", "rules": false}
+{"sentence": "Find a sky-blue kite", "object": "kite", "color": "sky blue", "rules": false}
+{"sentence": "I want a car that is red", "object": "car", "color": "red", "rules": true}
+{"sentence": "Do you have this jacket in navy?", "object": "jacket", "color": "navy", "rules": false}
+{"sentence": "A big shiny silver spoon", "object": "spoon", "color": "silver", "rules": false}
+{"sentence": "Tomatoes are red", "object": "tomatoes", "color": "red", "rules": false}
+{"sentence": "I want a car, but not a red one", "object": "car", "color": null, "rules": false}
+{"sentence": "Quiero un coche azul", "object": "coche", "color": "azul", "rules": false}
