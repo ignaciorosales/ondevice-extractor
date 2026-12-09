@@ -17,4 +17,4 @@ Format: asked → AI suggested → kept / changed because.
 - **Size estimate:** it estimated the model at ~500 MB; measured ~315 MB → I put the measured number in the plan.
 - **CI trigger:** the first workflow ran only on `main` and on PRs, so pushes to the lane branch weren't validated → I added `lane/**`.
 - **Actions versions:** it wrote `actions/*@v4`; GitHub warned that these target the deprecated Node 20 → I bumped them to the current majors.
-- **`.gitignore`:** the scaffold's `*.onnx` pattern also matches the `src/Extractor.Onnx/` folder on case-insensitive Windows git, so the project was silently never committed. The build didn't fail because a missing ProjectReference is only a warning. <!-- TODO: how it was fixed -->
+- **`.gitignore`:** the scaffold's `*.onnx` pattern also matches the `src/Extractor.Onnx/` folder on case-insensitive Windows git, so the project was silently never committed. The build didn't fail because a missing ProjectReference is only a warning. Fixed on `main`; the CI weights check now uses `git ls-files` pathspecs (`*.onnx`, no trailing `*`), which can't match source folders.
