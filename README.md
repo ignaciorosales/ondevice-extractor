@@ -207,7 +207,7 @@ The first eval run also found a bug: without schema guidance, the model sometime
 ## Testing & CI
 
 - **Unit tests:** xUnit on Core, written test-first (60 tests). The LLM pipeline is tested with a fake `ITextGenerator`, including the generator returning an error. A data-driven test runs the rules engine over the eval cases it should handle.
-- **On the emulator:** every flow above was checked through the UI with adb: the brief's examples, empty input, no model, a fresh install with `get-model`, and the CI-built APK itself.
+- **On the emulator:** every flow above was checked through the UI with adb: the brief's examples, empty input, no model, a fresh install with `get-model`, and the CI-built APK itself. A fresh clone with the hosted model reproduces the eval scores.
 - **GitHub Actions** ([ci.yml](.github/workflows/ci.yml)), on every push and PR:
   - `test`: no model weights tracked → Core tests → the eval console compiles.
   - `android`: builds the Release APK → **checks that every native library in it is an Android build** → uploads the APK as an artifact.
