@@ -69,16 +69,27 @@ The full table, with rejected alternatives, is in [docs/PLAN.md §1](docs/PLAN.m
 
 - xUnit on Core, written test-first. The LLM pipeline is tested with a fake `ITextGenerator`.
 - `tests/eval/cases.jsonl`: 25 labelled sentences. A data-driven test runs the rules engine over the cases it should handle. The cases marked `"rules": false` (negation, non-English, unlisted colors, no article) document its limits.
+- **Eval console** (`tests/Extractor.Eval`): runs the 25 cases through each engine, on Windows, with the model from `get-model`:
+  ```
+  dotnet run --project tests/Extractor.Eval -c Release -- models/qwen2.5-0.5b-instruct-int4
+  ```
+  | Engine | Object | Color | Both | Errors | Avg ms |
+  |---|---|---|---|---|---|
+  | Rules | 17/25 | 20/25 | **16/25** | 0 | 0 |
+  | Qwen 0.5B, schema off (as on Android) | 22/25 | 22/25 | **20/25** | 0 | 369 |
+  | Qwen 0.5B, schema on (Windows) | 23/25 | 22/25 | **21/25** | 0 | 417 |
+
+  Measured on a desktop CPU, so read the timings relative to each other. The Android build of ORT GenAI has no schema guidance, so "schema off" is what the phone runs. The LLM's remaining misses: shades ("dark-green" → `green`), a color read as the object ("Something red" → object `red`), two colors ("pink and black"), "blue pen" instead of `pen`, and singularising ("tomatoes" → `tomato`).
 - GitHub Actions: a `test` job (tests plus a check that no weights are committed) and an `android` job (builds the APK and uploads it as an artifact).
 
 ## What I left out
 
-**Cut on purpose:** iOS (needs a Mac), PWA, in-app model download, the eval console (LLM accuracy table), the 1.5B comparison, crash reporting, localisation, saving results, UI tests.
+**Cut on purpose:** iOS (needs a Mac), PWA, in-app model download, the 1.5B comparison, crash reporting, localisation, saving results, UI tests.
 
 **Would add next, in priority order:**
-1. Eval console: run `cases.jsonl` through the LLM and print the accuracy beside the rules engine.
-2. In-app model download, reusing the same URL and hash.
-3. Runtime chosen from configuration, plus an eval run per runtime in CI.
+1. In-app model download, reusing the same URL and hash.
+2. Runtime chosen from configuration, plus an eval run per runtime in CI.
+3. Grow `cases.jsonl` and use the eval to tune the prompt (e.g. a few-shot example for shades and for "Something red").
 
 ## How I used AI
 
