@@ -1,23 +1,26 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Extractor.Core;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.ML.OnnxRuntimeGenAI;
 
 namespace Extractor.Onnx;
 
 /// <summary>
-/// ITextGenerator on ONNX Runtime GenAI. The model loads lazily, once, on first use.
-/// This is the only class that touches ONNX: library exceptions are turned into
-/// <see cref="ErrorCodes.Inference"/> errors here, keeping the original exception.
+/// <see cref="ITextGenerator"/> on ONNX Runtime GenAI: the only class that touches ONNX.
+/// Error boundary: library exceptions become <see cref="ErrorCodes.Inference"/> errors here, keeping the original exception.
 /// </summary>
-public sealed class OnnxGenAiTextGenerator(string modelPath, string name = "Qwen 0.5B (ONNX)") : ITextGenerator, IDisposable
+public sealed partial class OnnxGenAiTextGenerator(
+    string modelPath,
+    ILogger<OnnxGenAiTextGenerator>? logger = null,
+    string name = "Qwen 0.5B (ONNX)") : ITextGenerator, IDisposable
 {
-    private readonly Lazy<(Model Model, Tokenizer Tokenizer)> _loaded = new(() =>
-    {
-        var model = new Model(modelPath);
-        return (model, new Tokenizer(model));
-    });
-
+    private readonly ILogger _log = logger ?? NullLogger<OnnxGenAiTextGenerator>.Instance;
+    private readonly Lock _loadLock = new();
+    private Model? _model;
+    private Tokenizer? _tokenizer;
     private volatile bool _guidanceSupported = true;
 
     public string Name => name;
@@ -28,7 +31,7 @@ public sealed class OnnxGenAiTextGenerator(string modelPath, string name = "Qwen
     public static bool ModelExists(string path) => File.Exists(Path.Combine(path, "genai_config.json"));
 
     public Task<Result<string>> GenerateAsync(IReadOnlyList<ChatMessage> messages, GenerationOptions options, CancellationToken ct = default) =>
-        Task.Run(() => Generate(messages, options, ct), ct);
+        Task.Run(() => Generate(messages, options, ct), ct);   // inference never runs on the UI thread
 
     private Result<string> Generate(IReadOnlyList<ChatMessage> messages, GenerationOptions options, CancellationToken ct)
     {
@@ -37,7 +40,7 @@ public sealed class OnnxGenAiTextGenerator(string modelPath, string name = "Qwen
 
         try
         {
-            var (model, tokenizer) = _loaded.Value;
+            var (model, tokenizer) = Load();
 
             // The model's own chat template (Qwen's <|im_start|> format) is applied here, not in Core.
             var json = JsonSerializer.Serialize(messages.Select(m => new { role = m.Role, content = m.Content }));
@@ -49,6 +52,7 @@ public sealed class OnnxGenAiTextGenerator(string modelPath, string name = "Qwen
             if (options.JsonSchema is { } schema && _guidanceSupported)
                 parameters.SetGuidance("json_schema", schema);
 
+            var sw = Stopwatch.StartNew();
             using var generator = new Generator(model, parameters);
             generator.AppendTokenSequences(input);
 
@@ -60,29 +64,72 @@ public sealed class OnnxGenAiTextGenerator(string modelPath, string name = "Qwen
                 tokens.Add(generator.GetNextTokens()[0]);
             }
 
+            LogGenerated(_log, tokens.Count, sw.ElapsedMilliseconds, tokens.Count / Math.Max(sw.Elapsed.TotalSeconds, 1e-3));
             return Result<string>.Ok(tokenizer.Decode(CollectionsMarshal.AsSpan(tokens)));
         }
         catch (OperationCanceledException)
         {
-            throw;
+            throw;   // cancellation is not a failure: the caller asked for it
         }
         catch (OnnxRuntimeGenAIException ex) when (_guidanceSupported && ex.Message.Contains("Guidance is unavailable"))
         {
             // The Android build of ORT GenAI 0.20 ships without guidance (the Windows one has it).
             // Constrained output is optional: the parser and grounding check still protect us. Retry once without it.
             _guidanceSupported = false;
+            LogGuidanceUnavailable(_log);
             return Generate(messages, options, ct);
         }
         catch (Exception ex)
         {
-            return new Error(ErrorCodes.Inference, $"Inference failed: {ex.Message}", ex);
+            LogInferenceFailed(_log, ex, modelPath);
+            return new Error(ErrorCodes.Inference, $"The model failed to run: {ex.Message}", ex);
+        }
+    }
+
+    /// <summary>Loads once. A failed load caches nothing, so the next call retries (a Lazy would cache the exception).</summary>
+    private (Model, Tokenizer) Load()
+    {
+        lock (_loadLock)
+        {
+            if (_model is not null) return (_model, _tokenizer!);
+
+            var sw = Stopwatch.StartNew();
+            var model = new Model(modelPath);
+            try
+            {
+                _tokenizer = new Tokenizer(model);
+            }
+            catch
+            {
+                model.Dispose();
+                throw;
+            }
+            _model = model;
+            LogModelLoaded(_log, modelPath, sw.ElapsedMilliseconds);
+            return (_model, _tokenizer);
         }
     }
 
     public void Dispose()
     {
-        if (!_loaded.IsValueCreated) return;
-        _loaded.Value.Tokenizer.Dispose();
-        _loaded.Value.Model.Dispose();
+        lock (_loadLock)
+        {
+            _tokenizer?.Dispose();
+            _model?.Dispose();
+            _tokenizer = null;
+            _model = null;
+        }
     }
+
+    [LoggerMessage(EventId = 1001, Level = LogLevel.Information, Message = "Model loaded from {ModelPath} in {ElapsedMs} ms")]
+    private static partial void LogModelLoaded(ILogger logger, string modelPath, long elapsedMs);
+
+    [LoggerMessage(EventId = 1002, Level = LogLevel.Information, Message = "Generated {Tokens} tokens in {ElapsedMs} ms ({TokensPerSecond:F1} tok/s)")]
+    private static partial void LogGenerated(ILogger logger, int tokens, long elapsedMs, double tokensPerSecond);
+
+    [LoggerMessage(EventId = 1003, Level = LogLevel.Warning, Message = "JSON-schema guidance is unavailable in this ONNX Runtime GenAI build; continuing without constrained output")]
+    private static partial void LogGuidanceUnavailable(ILogger logger);
+
+    [LoggerMessage(EventId = 1004, Level = LogLevel.Error, Message = "Inference failed (model at {ModelPath})")]
+    private static partial void LogInferenceFailed(ILogger logger, Exception exception, string modelPath);
 }
