@@ -37,7 +37,7 @@ powershell -ExecutionPolicy Bypass -File scripts/get-model.ps1   # then reopen t
 dotnet test tests/Extractor.Core.Tests                      # 60 tests, no model needed
 ```
 
-The order matters: the app must be installed (and opened once) before the model is pushed. `get-model` checks this and opens the app for you.
+The order matters: the app must be installed (and opened once) before the model is pushed. `get-model` checks this and opens the app for you. The app looks for the model at startup, so restart it after pushing. **If the banner says "Model not found":** reinstalling the app deletes its files folder, model included. Run `get-model` again (the download is cached, so it only re-pushes), then restart the app.
 Without the model the app still works, with the rules engine only, and a banner explains how to get the model.
 
 ## Getting the model ⭐
