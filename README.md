@@ -9,7 +9,7 @@ Type a sentence ("I want a light blue bike"); an on-device language model return
 
 ## TL;DR for reviewers
 
-- **What:** an Android app; the LLM runs fully offline. A rules engine is the baseline and fallback.
+- **What:** an Android app; the LLM runs fully offline. A rules engine is the fallback when the model is missing, and the baseline the LLM is measured against.
 - **Run it** (Android emulator running):
   ```
   ./scripts/get-model.ps1
@@ -49,6 +49,14 @@ input → validate (trim, empty, >200 chars)
 **Reliability** comes from the setup around a small model, not from a bigger model: few-shot examples, greedy decoding, schema guidance, a tolerant parser and a grounding check.
 **Errors:** expected failures (empty input, model missing, unparseable output) are `Result<T>` values with a code, shown in the UI along with the raw output. Exceptions are caught only where the runtime runs.
 
+**Rules engine** (`RuleBasedExtractor`): the fallback when the model is missing, and the baseline. It never invents a value, because it only picks words from the sentence.
+
+### Known limitations
+
+- **Rules can pick the wrong word:** it takes the first word after an article that isn't a color, so "a big red car" → object `big`. Unlisted colors (`crimson`) and sentences without an article ("Tomatoes are red") are missed.
+- **Negation** ("a car, but not a red one") and **non-English input:** the rules engine fails both. Qwen got the eval's single case of each right, which is too few to claim it handles them.
+- **LLM misses** are listed under the eval table below.
+
 ## Switching runtimes ⭐
 
 **Same runtime, other hardware:** ONNX Runtime execution providers (XNNPACK, NNAPI/QNN, CoreML) are set in `genai_config.json`, with no code change.
@@ -69,16 +77,28 @@ The full table, with rejected alternatives, is in [docs/PLAN.md §1](docs/PLAN.m
 
 - xUnit on Core, written test-first. The LLM pipeline is tested with a fake `ITextGenerator`.
 - `tests/eval/cases.jsonl`: 25 labelled sentences. A data-driven test runs the rules engine over the cases it should handle. The cases marked `"rules": false` (negation, non-English, unlisted colors, no article) document its limits.
+- **Eval console** (`tests/Extractor.Eval`): runs the 25 cases through each engine, on Windows, with the model from `get-model`:
+  ```
+  dotnet run --project tests/Extractor.Eval -c Release -- models/qwen2.5-0.5b-instruct-int4
+  ```
+  | Engine | Object | Color | Both | Errors | Avg ms (Windows desktop CPU) |
+  |---|---|---|---|---|---|
+  | Rules | 17/25 | 20/25 | **16/25** | 0 | 0 |
+  | Qwen 0.5B, schema off (as on Android) | 22/25 | 22/25 | **20/25** | 0 | 369 |
+  | Qwen 0.5B, schema on (Windows) | 23/25 | 22/25 | **21/25** | 0 | 417 |
+
+  Qwen lifts the score from 16 to 20/25 over the rules engine in the Android-equivalent setup (schema off). It fixes 7 cases (unlisted colors like crimson, sky blue and navy; adjectives before the noun; negation; Spanish) and breaks 3 (shades, "Something red", "blue pen"). The misses list printed by the console shows each case.
+  The timings come from a Windows desktop CPU. On the x86_64 emulator a sentence takes ~6 s, because the emulated CPU has no AVX2. The Android build of ORT GenAI has no schema guidance, so "schema off" is what the phone runs. The LLM's remaining misses: shades ("dark-green" → `green`), a color read as the object ("Something red" → object `red`), two colors ("pink and black"), "blue pen" instead of `pen`, and singularising ("tomatoes" → `tomato`).
 - GitHub Actions: a `test` job (tests plus a check that no weights are committed) and an `android` job (builds the APK and uploads it as an artifact).
 
 ## What I left out
 
-**Cut on purpose:** iOS (needs a Mac), PWA, in-app model download, the eval console (LLM accuracy table), the 1.5B comparison, crash reporting, localisation, saving results, UI tests.
+**Cut on purpose:** iOS (needs a Mac), PWA, in-app model download, the 1.5B comparison, crash reporting, localisation, saving results, UI tests.
 
 **Would add next, in priority order:**
-1. Eval console: run `cases.jsonl` through the LLM and print the accuracy beside the rules engine.
-2. In-app model download, reusing the same URL and hash.
-3. Runtime chosen from configuration, plus an eval run per runtime in CI.
+1. In-app model download, reusing the same URL and hash.
+2. Runtime chosen from configuration, plus an eval run per runtime in CI.
+3. Grow `cases.jsonl` and use the eval to tune the prompt (e.g. a few-shot example for shades and for "Something red").
 
 ## How I used AI
 

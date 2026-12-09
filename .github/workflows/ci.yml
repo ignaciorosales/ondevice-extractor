@@ -21,6 +21,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test tests/Extractor.Core.Tests -c Release
+      - run: dotnet build tests/Extractor.Eval -c Release   # keeps the eval console compiling; it needs the model to run
 
   android:
     runs-on: ubuntu-latest

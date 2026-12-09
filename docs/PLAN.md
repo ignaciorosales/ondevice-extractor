@@ -24,8 +24,8 @@ Each row: what we chose, why, and why not the obvious alternatives.
 | Warnings | `Nullable` everywhere; `TreatWarningsAsErrors` on Core + Tests only | MAUI emits platform/trimming warnings we don't control. | Repo-wide warnings-as-errors: could stall the App build. |
 | Parallelism | 2 lanes (git worktrees + PRs) | The device lane is the critical path; Core is pure and test-verified, so cheap to review. Limited to 2 because my review is the bottleneck (at work: 4–6). | 1 lane: ends near the 3 h limit. More lanes: more than I can review. |
 
-**Cut on purpose** (each goes to README "What I left out"): iOS, PWA, in-app model download, the eval console app (LLM accuracy table), the 1.5B comparison, crash reporting, localisation, saving results, UI tests.
-**First thing to add back if time remains:** eval console (~15 min).
+**Cut on purpose** (each goes to README "What I left out"): iOS, PWA, in-app model download, the 1.5B comparison, crash reporting, localisation, saving results, UI tests.
+**First thing to add back if time remains:** eval console (~15 min). Added back as `tests/Extractor.Eval`.
 
 ## 2. Structure
 

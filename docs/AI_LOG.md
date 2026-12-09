@@ -9,6 +9,7 @@ Format: asked → AI suggested → kept / changed because.
 - **Verifiable clock:** asked how to prove the time box → it suggested a git tag `start` at minute 0 → kept.
 - **Core lane, test-first:** asked for tests before code (parser, grounding, prompt, rules, LLM pipeline with a fake generator) → 41 tests, then an implementation that passed them on the first run → kept; I reviewed the test cases rather than the code.
 - **CI:** asked for the workflow in PLAN §1 → test and android jobs passed on the first run, and the APK was uploaded (~28 MB) → kept.
+- **Eval console:** asked for an LLM accuracy run over `cases.jsonl` → a ~50-line console comparing Rules with Qwen, schema off and on → kept. Its first run caught a real bug: with schema off (as on Android), the model returned arrays for "a blue pen and a red pencil", and the parser rejected them as Unparseable. PLAN §4 already said "several objects → the first", so this became a test-first parser fix.
 
 ## Where I overrode or corrected it
 
@@ -18,3 +19,4 @@ Format: asked → AI suggested → kept / changed because.
 - **CI trigger:** the first workflow ran only on `main` and on PRs, so pushes to the lane branch weren't validated → I added `lane/**`.
 - **Actions versions:** it wrote `actions/*@v4`; GitHub warned that these target the deprecated Node 20 → I bumped them to the current majors.
 - **`.gitignore`:** the scaffold's `*.onnx` pattern also matches the `src/Extractor.Onnx/` folder on case-insensitive Windows git, so the project was silently never committed. The build didn't fail because a missing ProjectReference is only a warning. Fixed on `main`; the CI weights check now uses `git ls-files` pathspecs (`*.onnx`, no trailing `*`), which can't match source folders.
+- **Eval labels:** the run scored "tomatoes" → `tomato` and "blue pen" → `blue pen` as misses. Editing the labels after seeing the scores would inflate them, so I left the labels alone and listed these misses in the README.

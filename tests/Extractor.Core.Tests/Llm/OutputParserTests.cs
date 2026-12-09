@@ -13,6 +13,8 @@ public class OutputParserTests
     [InlineData("```json\n{\"object\": \"cup\", \"color\": \"red\"}\n```", "cup", "red")]
     [InlineData("""{"object": "  ", "color": ""}""", null, null)]
     [InlineData("""{"color": "red"}""", null, "red")]
+    [InlineData("""{"object": ["blue pen", "red pencil"], "color": ["blue", "red"]}""", "blue pen", "blue")]   // several → the first
+    [InlineData("""{"object": [], "color": [null]}""", null, null)]
     public void Parses_json_tolerantly(string raw, string? obj, string? color)
     {
         var r = OutputParser.Parse(raw);
@@ -26,6 +28,7 @@ public class OutputParserTests
     [InlineData("""{"object": "cup", """)]
     [InlineData("""{"object": 42, "color": "red"}""")]
     [InlineData("""["cup", "red"]""")]
+    [InlineData("""{"object": [42], "color": "red"}""")]
     public void Unparseable_keeps_raw_output(string raw)
     {
         var r = OutputParser.Parse(raw);
