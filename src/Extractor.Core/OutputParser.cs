@@ -22,7 +22,13 @@ public static class OutputParser
     private static bool TryField(JsonElement root, string name, out string? value)
     {
         value = null;
-        if (!root.TryGetProperty(name, out var e) || e.ValueKind == JsonValueKind.Null) return true;
+        if (!root.TryGetProperty(name, out var e)) return true;
+        if (e.ValueKind == JsonValueKind.Array)   // several objects → the first (PLAN §4)
+        {
+            if (e.GetArrayLength() == 0) return true;
+            e = e[0];
+        }
+        if (e.ValueKind == JsonValueKind.Null) return true;
         if (e.ValueKind != JsonValueKind.String) return false;
         var s = e.GetString()!.Trim().ToLowerInvariant();
         value = s.Length == 0 ? null : s;
