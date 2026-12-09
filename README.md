@@ -258,6 +258,6 @@ Wall clock from the [`start`](https://github.com/ignaciorosales/ondevice-extract
 | 0:16–0:56 | **Device lane:** emulator spike (a new AVD, since the old one had 296 MB free), model on Hugging Face + `get-model`, the app, then folders, logging, error layers and the UI redesign |
 | 0:18–1:02 | **Core lane:** CI, Core test-first, eval cases, the eval console (which found the array bug), docs |
 | 0:56–1:21 | PR reviews and merges; found and fixed the CI APK's desktop binaries |
-| 1:21–1:26 | Closing: no-network manifest, README, AI_LOG, tag `v1.0` |
+| 1:21–1:36 | Closing: no-network manifest, README, AI_LOG (folding in the core lane's fresh-clone findings), tag `v1.0` |
 
-**Total: 1 h 26 min** to the final docs commit (the `v1.0` tag follows its merge), well under the 3-hour limit.
+**Total: 1 h 36 min** to the final docs commit (the `v1.0` tag follows its merge), well under the 3-hour limit.
