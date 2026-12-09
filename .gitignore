@@ -1,0 +1,11 @@
+# Model weights: never committed (see scripts/get-model)
+models/
+*.onnx
+*.onnx.data
+*.gguf
+
+# .NET / IDE
+bin/
+obj/
+.vs/
+*.user
