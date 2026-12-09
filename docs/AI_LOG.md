@@ -1,0 +1,20 @@
+# AI log
+
+Format: asked → AI suggested → kept / changed because.
+
+## Where AI accelerated me
+
+- **Platform check:** asked whether the ONNX Runtime GenAI NuGet works on the emulator → it verified that the package ships x86_64 Android binaries → kept; this settled the platform choice early.
+- **Model tooling:** asked for a converter setup → it installed the converter and smoke-tested Qwen2.5-0.5B (correct JSON, 162 tok/s on a desktop CPU) → kept; the model choice rests on measurements, not guesses.
+- **Verifiable clock:** asked how to prove the time box → it suggested a git tag `start` at minute 0 → kept.
+- **Core lane, test-first:** asked for tests before code (parser, grounding, prompt, rules, LLM pipeline with a fake generator) → 41 tests, then an implementation that passed them on the first run → kept; I reviewed the test cases rather than the code.
+- **CI:** asked for the workflow in PLAN §1 → test and android jobs passed on the first run, and the APK was uploaded (~28 MB) → kept.
+
+## Where I overrode or corrected it
+
+- **pip command:** the plan's install command missed `onnx-ir` → I added it after the converter failed.
+- **Model source:** the suggested `onnx-community` repo is in transformers.js format (no `genai_config.json`) → I converted the model myself instead.
+- **Size estimate:** it estimated the model at ~500 MB; measured ~315 MB → I put the measured number in the plan.
+- **CI trigger:** the first workflow ran only on `main` and on PRs, so pushes to the lane branch weren't validated → I added `lane/**`.
+- **Actions versions:** it wrote `actions/*@v4`; GitHub warned that these target the deprecated Node 20 → I bumped them to the current majors.
+- **`.gitignore`:** the scaffold's `*.onnx` pattern also matches the `src/Extractor.Onnx/` folder on case-insensitive Windows git, so the project was silently never committed. The build didn't fail because a missing ProjectReference is only a warning. <!-- TODO: how it was fixed -->

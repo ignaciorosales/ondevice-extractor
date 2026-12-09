@@ -2,4 +2,88 @@
 
 [![CI](https://github.com/ignaciorosales/ondevice-extractor/actions/workflows/ci.yml/badge.svg)](https://github.com/ignaciorosales/ondevice-extractor/actions/workflows/ci.yml)
 
-.NET MAUI (Android) + ONNX Runtime GenAI + Qwen2.5-0.5B-Instruct. Full README to come.
+Type a sentence ("I want a light blue bike"); an on-device language model returns the object (`bike`) and its color (`light blue`), or leaves a field empty when the sentence doesn't state it.
+.NET MAUI (Android) + ONNX Runtime GenAI + Qwen2.5-0.5B-Instruct (int4, ~315 MB, CPU).
+
+<!-- TODO: screenshot -->
+
+## TL;DR for reviewers
+
+- **What:** an Android app; the LLM runs fully offline. A rules engine is the baseline and fallback.
+- **Run it** (Android emulator running):
+  ```
+  ./scripts/get-model.ps1
+  dotnet build src/Extractor.App -t:Run -f net10.0-android
+  ```
+  <!-- TODO: confirm the commands once lane/device merges -->
+- **Interesting code:** [`LlmExtractor`](src/Extractor.Core/LlmExtractor.cs) (the pipeline), [`GroundingValidator`](src/Extractor.Core/GroundingValidator.cs) ("empty rather than guess"), [`ITextGenerator`](src/Extractor.Core/Contracts.cs) (the runtime switch point).
+- **Decisions:** [docs/PLAN.md](docs/PLAN.md) §1. **AI usage:** [docs/AI_LOG.md](docs/AI_LOG.md).
+
+## Quick start
+
+Prerequisites: .NET 10 SDK, `dotnet workload install maui-android`, an x86_64 Android emulator (4 GB RAM).
+
+```
+dotnet test tests/Extractor.Core.Tests     # Core tests, no model needed
+```
+
+## Getting the model ⭐
+
+The weights are not in the repo; CI fails if any are committed. The converted model is hosted on Hugging Face at a pinned revision. `get-model` downloads it, checks the SHA256 and `adb push`es it to `<app external files>/models/qwen2.5-0.5b-instruct-int4/`.
+`scripts/convert-model.ps1` rebuilds it from the original Qwen weights for reproducibility.
+Without the model the app still runs: the picker only offers "Rules", and a banner explains how to get the model.
+
+<!-- TODO: HF URL, revision, hash -->
+
+## How it works
+
+```
+input → validate (trim, empty, >200 chars)
+      → PromptBuilder: system + 3 few-shot turns + user
+      → ITextGenerator (greedy, 64 tokens, JSON schema when supported)
+      → OutputParser: first {...} in the output, lowercased; else Unparseable + raw output
+      → GroundingValidator: clear any value the sentence doesn't contain
+      → Extraction(object, color, engine, elapsed)
+```
+
+**Reliability** comes from the setup around a small model, not from a bigger model: few-shot examples, greedy decoding, schema guidance, a tolerant parser and a grounding check.
+**Errors:** expected failures (empty input, model missing, unparseable output) are `Result<T>` values with a code, shown in the UI along with the raw output. Exceptions are caught only where the runtime runs.
+
+## Switching runtimes ⭐
+
+**Same runtime, other hardware:** ONNX Runtime execution providers (XNNPACK, NNAPI/QNN, CoreML) are set in `genai_config.json`, with no code change.
+
+**Different runtime** (LLamaSharp/GGUF, MediaPipe/LiteRT-LM, Gemini Nano via ML Kit, Apple Foundation Models): add a project that implements `ITextGenerator` (it applies its own model's chat template), then register it with one DI line. Core doesn't change.
+
+**Next step:** choose the runtime from configuration and run `tests/eval/cases.jsonl` against each runtime in CI.
+
+## Decisions & trade-offs
+
+The full table, with rejected alternatives, is in [docs/PLAN.md §1](docs/PLAN.md). Highlights:
+- **Qwen2.5-0.5B int4:** small enough for the emulator, Apache-2.0 and not gated. Phi-3.5/4-mini (~2.5 GB) and the gated Llama/Gemma were rejected.
+- **ONNX Runtime GenAI:** gives the tokenizer, KV cache and generation loop. Raw ONNX Runtime would have cost ~2 h of plumbing.
+- **Grounding over guessing:** the brief prefers an empty field to a wrong one, and the validator enforces that.
+- **Hand-written `Result<T>`:** about 20 lines, instead of a dependency.
+
+## Testing & CI
+
+- xUnit on Core, written test-first. The LLM pipeline is tested with a fake `ITextGenerator`.
+- `tests/eval/cases.jsonl`: 25 labelled sentences. A data-driven test runs the rules engine over the cases it should handle. The cases marked `"rules": false` (negation, non-English, unlisted colors, no article) document its limits.
+- GitHub Actions: a `test` job (tests plus a check that no weights are committed) and an `android` job (builds the APK and uploads it as an artifact).
+
+## What I left out
+
+**Cut on purpose:** iOS (needs a Mac), PWA, in-app model download, the eval console (LLM accuracy table), the 1.5B comparison, crash reporting, localisation, saving results, UI tests.
+
+**Would add next, in priority order:**
+1. Eval console: run `cases.jsonl` through the LLM and print the accuracy beside the rules engine.
+2. In-app model download, reusing the same URL and hash.
+3. Runtime chosen from configuration, plus an eval run per runtime in CI.
+
+## How I used AI
+
+See [docs/AI_LOG.md](docs/AI_LOG.md).
+
+## Time spent
+
+<!-- TODO: breakdown from the timeline (clock tag `start`, 2026-12-09 10:57 -03:00) -->
