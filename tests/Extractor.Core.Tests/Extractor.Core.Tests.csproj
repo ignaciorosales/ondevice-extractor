@@ -15,4 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Extractor.Core\Extractor.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\eval\cases.jsonl" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
