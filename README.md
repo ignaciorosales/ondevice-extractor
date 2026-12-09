@@ -17,8 +17,9 @@ Type a sentence ("I want a light blue bike"); an on-device language model return
 - **Run it** (x86_64 Android emulator running):
   ```
   dotnet build src/Extractor.App -t:Run -f net10.0-android   # install and start the app
-  ./scripts/get-model.ps1                                     # download (~315 MB, SHA256-checked) and adb push; or get-model.sh
+  powershell -ExecutionPolicy Bypass -File scripts/get-model.ps1   # download (~315 MB, SHA256-checked) + adb push
   ```
+  On macOS/Linux, use `./scripts/get-model.sh`. `-ExecutionPolicy Bypass` is needed because Windows blocks scripts by default.
   Then restart the app. Without the model it still runs, offering "Rules" only.
 - **Interesting code:** [`LlmExtractor`](src/Extractor.Core/Extraction/LlmExtractor.cs) (the pipeline), [`GroundingValidator`](src/Extractor.Core/Llm/GroundingValidator.cs) ("empty rather than guess"), [`ITextGenerator`](src/Extractor.Core/Abstractions/ITextGenerator.cs) (the runtime switch point), implemented by [`OnnxGenAiTextGenerator`](src/Extractor.Onnx/OnnxGenAiTextGenerator.cs).
 - **Decisions:** [docs/PLAN.md](docs/PLAN.md) §1. **AI usage:** [docs/AI_LOG.md](docs/AI_LOG.md).
@@ -39,7 +40,7 @@ Without the model the app still runs: the picker only offers "Rules", and a bann
 
 - **Model:** [`Ignaciorosales97/Qwen2.5-0.5B-Instruct-onnx-genai-int4-cpu`](https://huggingface.co/Ignaciorosales97/Qwen2.5-0.5B-Instruct-onnx-genai-int4-cpu), revision `2511bfec6be335f3178c6f133a565230d0075735`. SHA256 for each of the 6 files is pinned in [`get-model.ps1`](scripts/get-model.ps1) / [`get-model.sh`](scripts/get-model.sh).
 - **Order:** install the app first. `get-model` needs the app's files folder to exist, and if adb created it, the app couldn't read it.
-- **Desktop only (eval console):** `./scripts/get-model.ps1 -NoPush` downloads to `models/qwen2.5-0.5b-instruct-int4/` without an emulator.
+- **Desktop only (eval console):** `powershell -ExecutionPolicy Bypass -File scripts/get-model.ps1 -NoPush` (or `get-model.sh --no-push`) downloads to `models/qwen2.5-0.5b-instruct-int4/` without an emulator.
 - **Rebuild from source:** [`convert-model.ps1`](scripts/convert-model.ps1) converts `Qwen/Qwen2.5-0.5B-Instruct` at a pinned revision with `onnxruntime-genai` 0.20.0 (needs Python, ~2 GB of tooling, ~5–10 min).
 
 ## How it works
@@ -94,6 +95,7 @@ The full table, with rejected alternatives, is in [docs/PLAN.md §1](docs/PLAN.m
   | Qwen 0.5B, schema off (as on Android) | 22/25 | 22/25 | **20/25** | 0 | 369 |
   | Qwen 0.5B, schema on (Windows) | 23/25 | 22/25 | **21/25** | 0 | 417 |
 
+  A fresh clone with the hosted model reproduces these scores.
   Qwen lifts the score from 16 to 20/25 over the rules engine in the Android-equivalent setup (schema off). It fixes 7 cases (unlisted colors like crimson, sky blue and navy; adjectives before the noun; negation; Spanish) and breaks 3 (shades, "Something red", "blue pen"). The misses list printed by the console shows each case.
   The timings come from a Windows desktop CPU. On the x86_64 emulator a sentence takes ~6–7 s, because the emulated CPU has no AVX2. The Android build of ORT GenAI has no schema guidance, so "schema off" is what the phone runs. The LLM's remaining misses: shades ("dark-green" → `green`), a color read as the object ("Something red" → object `red`), two colors ("pink and black"), "blue pen" instead of `pen`, and singularising ("tomatoes" → `tomato`).
 - GitHub Actions: a `test` job (tests plus a check that no weights are committed) and an `android` job (builds the APK and uploads it as an artifact).
