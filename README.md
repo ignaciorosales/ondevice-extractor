@@ -26,13 +26,13 @@ You need an Android emulator (x86_64, 4 GB RAM, ~1 GB free storage) or an arm64 
 **A. No .NET needed: the APK from CI**
 1. Open the latest green [CI run on `main`](https://github.com/ignaciorosales/ondevice-extractor/actions/workflows/ci.yml?query=branch%3Amain) → *Artifacts* → `extractor-apk`, and unzip it.
 2. `adb install com.ignaciorosales.ondeviceextractor-Signed.apk`
-3. `./scripts/get-model.ps1` (Windows) or `./scripts/get-model.sh` (macOS/Linux).
+3. Windows: `powershell -ExecutionPolicy Bypass -File scripts/get-model.ps1` (a plain `./scripts/get-model.ps1` is blocked by Windows' default script policy). macOS/Linux: `./scripts/get-model.sh`.
 4. Open the app. (If it was already open, close it and open it again: the model is detected at startup.)
 
 **B. Build it:** .NET 10 SDK and `dotnet workload install maui-android`.
 ```
 dotnet build src/Extractor.App -t:Run -f net10.0-android   # installs and opens the app
-./scripts/get-model.ps1                                     # then reopen the app
+powershell -ExecutionPolicy Bypass -File scripts/get-model.ps1   # then reopen the app (macOS/Linux: ./scripts/get-model.sh)
 dotnet test tests/Extractor.Core.Tests                      # 60 tests, no model needed
 ```
 
@@ -190,6 +190,7 @@ Every decision with the alternatives it beat is in [docs/PLAN.md §1](docs/PLAN.
 [`tests/Extractor.Eval`](tests/Extractor.Eval/Program.cs) runs the 25 labelled sentences in [`tests/eval/cases.jsonl`](tests/eval/cases.jsonl) through each engine, on Windows, with the model from `get-model`. It needs the weights, so CI builds it but doesn't run it.
 
 ```
+powershell -ExecutionPolicy Bypass -File scripts/get-model.ps1 -NoPush   # desktop download only, no emulator needed
 dotnet run --project tests/Extractor.Eval -c Release -- models/qwen2.5-0.5b-instruct-int4
 ```
 
