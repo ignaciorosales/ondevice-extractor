@@ -77,24 +77,26 @@
                            MaxLength="200" ClearButtonVisibility="WhileEditing" ReturnType="Go"
                            ReturnCommand="{Binding ExtractCommand}" AutomationId="SentenceEntry" />
 
-                    <Label Text="TRY" Style="{StaticResource Caption}" />
-                    <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Examples}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Button Text="{Binding .}" Margin="0,0,8,8" CornerRadius="14" Padding="12,0" HeightRequest="32" FontSize="13"
-                                        BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}"
-                                        TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource Gray100}}"
-                                        Command="{Binding UseExampleCommand, Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, x:DataType=vm:MainViewModel}"
-                                        CommandParameter="{Binding .}" />
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </FlexLayout>
+                    <Label Text="TRY  (swipe for harder cases)" Style="{StaticResource Caption}" />
+                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                        <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Examples}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Button Text="{Binding .}" Margin="0,0,8,8" CornerRadius="14" Padding="12,0" HeightRequest="32" FontSize="13"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}"
+                                            TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource Gray100}}"
+                                            Command="{Binding UseExampleCommand, Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, x:DataType=vm:MainViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </ScrollView>
 
                     <Button Text="Extract" Command="{Binding ExtractCommand}" HeightRequest="48" CornerRadius="24"
                             FontFamily="OpenSansSemibold" AutomationId="ExtractButton" />
 
-                    <HorizontalStackLayout IsVisible="{Binding ExtractCommand.IsRunning}" Spacing="10" HorizontalOptions="Center">
-                        <ActivityIndicator IsRunning="{Binding ExtractCommand.IsRunning}" HeightRequest="20" WidthRequest="20" />
+                    <HorizontalStackLayout IsVisible="{Binding IsBusy}" Spacing="10" HorizontalOptions="Center">
+                        <ActivityIndicator IsRunning="{Binding IsBusy}" HeightRequest="20" WidthRequest="20" />
                         <Label Text="Running on device…" VerticalOptions="Center"
                                TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
                     </HorizontalStackLayout>

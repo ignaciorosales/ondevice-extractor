@@ -17,14 +17,24 @@ public partial class MainViewModel : ObservableObject
         ModelMissing = !Engines.Any(e => e.Extractor is LlmExtractor);
     }
 
-    /// <summary>The brief's examples, one tap each.</summary>
-    public IReadOnlyList<string> Examples { get; } = ["I want a blue square", "I want a brown car", "I want a car"];
+    /// <summary>
+    /// One tap each: the brief's three examples, then the hard cases (shades, unlisted colors, two objects,
+    /// negation, another language) and sentences with nothing to extract. Same sentences as tests/eval/cases.jsonl.
+    /// </summary>
+    public IReadOnlyList<string> Examples { get; } =
+    [
+        "I want a blue square", "I want a brown car", "I want a car",
+        "Give me a light blue bike", "I'd like a dark-green mug, please.", "I want a crimson scarf",
+        "I want a blue pen and a red pencil", "I want a car, but not a red one", "Quiero un coche azul",
+        "Something red", "Hello, how are you?",
+    ];
 
     public IReadOnlyList<EngineOption> Engines { get; }
     public bool ModelMissing { get; }
     private IExtractor Engine => Engines.First(e => e.IsSelected).Extractor;
 
     [ObservableProperty] public partial string Sentence { get; set; } = "";
+    [ObservableProperty] public partial bool IsBusy { get; set; }
 
     // Result card
     [ObservableProperty] public partial bool HasResult { get; set; }
@@ -50,6 +60,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private Task UseExample(string example)
     {
+        if (IsBusy) return Task.CompletedTask; // ExecuteAsync skips the command's own guard against overlapping runs
         Sentence = example;
         return ExtractCommand.ExecuteAsync(null);
     }
@@ -62,6 +73,7 @@ public partial class MainViewModel : ObservableObject
     private async Task ExtractAsync(CancellationToken ct)
     {
         HasResult = HasError = ShowRaw = false;
+        IsBusy = true;
         var engine = Engine;
         try
         {
@@ -79,6 +91,10 @@ public partial class MainViewModel : ObservableObject
             LogUnexpected(_log, ex, engine.Name);
             ShowError("Something went wrong", "Please try again. The details were logged.");
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private void ShowResult(Extraction x)
@@ -88,7 +104,7 @@ public partial class MainViewModel : ObservableObject
 
         ObjectText = x.Object ?? "(empty)";
         ColorText = x.Color ?? "(empty)";
-        Swatch = x.Color is not null && Color.TryParse(x.Color.Replace(" ", ""), out var c) ? c : null;
+        Swatch = ToSwatch(x.Color);
         Details = $"{x.Engine} · {FormatElapsed(x.Elapsed)} · on-device";
         RawOutput = x.RawOutput;
         HasResult = true;
@@ -111,6 +127,15 @@ public partial class MainViewModel : ObservableObject
     }
 
     private void ShowError(string title, string message) => (ErrorTitle, ErrorMessage, HasError) = (title, message, true);
+
+    // CSS names cover most colors ("light blue" -> lightblue, "dark-green" -> darkgreen). CSS "brown" is #A52A2A,
+    // which reads as red, so it gets a brown people recognise. No swatch for names CSS doesn't know ("azul").
+    private static Color? ToSwatch(string? color) => color switch
+    {
+        null => null,
+        "brown" => Color.FromArgb("#8B5A2B"),
+        _ => Color.TryParse(color.Replace(" ", "").Replace("-", ""), out var c) ? c : null,
+    };
 
     private static string FormatElapsed(TimeSpan t) => t.TotalSeconds >= 1 ? $"{t.TotalSeconds:F1} s" : $"{t.TotalMilliseconds:F0} ms";
 

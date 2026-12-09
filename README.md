@@ -6,7 +6,7 @@ Type a sentence; a small language model running **on the phone** returns the obj
 .NET MAUI (Android) · ONNX Runtime GenAI 0.20 · Qwen2.5-0.5B-Instruct (int4, ~315 MB, CPU) · no network permission.
 
 <p>
-  <img src="docs/screenshots/result.png" width="230" alt="Result: object square, color blue, with the raw model output" />
+  <img src="docs/screenshots/result.png" width="230" alt="Result: object car, color brown with a swatch, and the raw model output" />
   <img src="docs/screenshots/error.png" width="230" alt="Error card: empty sentence" />
   <img src="docs/screenshots/no-model.png" width="230" alt="Banner when the model is missing; only Rules is offered" />
 </p>
@@ -81,6 +81,26 @@ On Android, **JSON-schema guidance is not available**: the Android build of ONNX
 - **A field the sentence doesn't state:** `null`, shown as *(empty)*. A value the model invents (not in the sentence) is cleared by the grounding check.
 - **No model on the device / runtime failure:** a clear message and the rules engine keeps working.
 
+### The example chips, on the emulator
+
+The app's chips are the brief's three examples plus the hard cases (swipe the row). Results from the emulator, both engines; **"Show raw model output"** shows the JSON each answer was read from.
+
+| Chip | Qwen 0.5B | Rules | What it shows |
+|---|---|---|---|
+| I want a blue square | square / blue | square / blue | brief example |
+| I want a brown car | car / brown | car / brown | brief example |
+| I want a car | car / *(empty)* | car / *(empty)* | brief example: no color → empty, not guessed |
+| Give me a light blue bike | bike / light blue | bike / light blue | two-word color |
+| I'd like a dark-green mug, please. | mug / green ✗ | mug / dark green | shade: Qwen drops "dark" |
+| I want a crimson scarf | scarf / crimson | crimson ✗ / *(empty)* | color not in the rules' word list |
+| I want a blue pen and a red pencil | blue pen ✗ / blue | pen / blue | two objects → the first |
+| I want a car, but not a red one | car / *(empty)* | car / red ✗ | negation |
+| Quiero un coche azul | coche / azul | *(empty)* / *(empty)* | another language |
+| Something red | red ✗ / *(empty)* | *(empty)* / red | no object |
+| Hello, how are you? | *(empty)* / *(empty)* | *(empty)* / *(empty)* | nothing to extract → both empty |
+
+These match the eval below: Qwen wins on meaning (unlisted colors, negation, other languages), the rules engine on literal word lists.
+
 ### Error handling, in 4 layers
 
 | Layer | What | Log level |
@@ -117,6 +137,7 @@ The app has **no network permission**. The ONNX Runtime `.aar` files request `IN
 - **Speed on the emulator:** ~6 s per sentence, because the emulated x86_64 CPU exposes no AVX2, so ONNX Runtime falls back to slower kernels. The same code takes ~0.4 s on a desktop CPU; a physical arm64 phone wasn't measured.
 - **Rules can pick the wrong word:** "a big red car" → object `big`. Unlisted colors (`crimson`) and sentences without an article ("Tomatoes are red") are missed.
 - **Shades and multiple colors:** "dark-green" → `green`; "pink and black" keeps one. With several objects, the first is taken (by design).
+- **Grounding checks presence, not meaning:** a value is kept if the word is in the sentence, so "asdf qwerty zxcv" gave color `asdf`. A color vocabulary check would fix that but drop unlisted colors like `crimson`; I kept presence-only.
 - **Negation** ("a car, but not a red one") and **non-English input:** the rules engine fails both. Qwen got the eval's single case of each right, which is too few to claim it handles them.
 
 ## Switching runtimes ⭐
@@ -258,6 +279,7 @@ Wall clock from the [`start`](https://github.com/ignaciorosales/ondevice-extract
 | 0:16–0:56 | **Device lane:** emulator spike (a new AVD, since the old one had 296 MB free), model on Hugging Face + `get-model`, the app, then folders, logging, error layers and the UI redesign |
 | 0:18–1:02 | **Core lane:** CI, Core test-first, eval cases, the eval console (which found the array bug), docs |
 | 0:56–1:21 | PR reviews and merges; found and fixed the CI APK's desktop binaries |
-| 1:21–1:36 | Closing: no-network manifest, README, AI_LOG (folding in the core lane's fresh-clone findings), tag `v1.0` |
+| 1:21–1:36 | Closing: no-network manifest, README, AI_LOG (folding in the core lane's fresh-clone findings) |
+| 1:36–2:15 | Demo pass: scenario chips checked on both engines, brown swatch, busy indicator and overlapping-run fixes, new screenshots, merge with #5; tag `v1.0` |
 
-**Total: 1 h 36 min** to the final docs commit (the `v1.0` tag follows its merge), well under the 3-hour limit.
+**Total: ~2 h 15 min** to the final docs commit (the `v1.0` tag follows its merge), well under the 3-hour limit.
