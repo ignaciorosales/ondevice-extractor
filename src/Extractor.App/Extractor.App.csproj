@@ -27,6 +27,11 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" />
 		<PackageReference Include="CommunityToolkit.Mvvm" />
+		<!-- Android gets these native libraries from the packages' .aar files. Without ExcludeAssets, a Linux build host
+		     also resolves runtimes/linux-x64/*.so for android-x64 (RID fallback android → linux-bionic → linux) and the
+		     glibc binaries end up in the APK: dlopen fails with "libpthread.so.0 not found". CI checks the APK for this. -->
+		<PackageReference Include="Microsoft.ML.OnnxRuntimeGenAI" ExcludeAssets="native" />
+		<PackageReference Include="Microsoft.ML.OnnxRuntime" ExcludeAssets="native" />
 	</ItemGroup>
 
 	<ItemGroup>
